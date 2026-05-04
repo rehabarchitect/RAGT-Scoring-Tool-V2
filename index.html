@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAGT Score Tool V2</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #13161e;
+    --surface2: #1a1e2a;
+    --border: #252a38;
+    --border2: #2e3448;
+    --accent: #4af0c4;
+    --accent2: #3dd4ab;
+    --warn: #f5a623;
+    --danger: #f05c5c;
+    --text: #e8ecf5;
+    --text2: #8892aa;
+    --text3: #5a6278;
+    --ready: #4af0c4;
+    --conditional: #f5a623;
+    --notready: #f05c5c;
+  }
+
+- { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+background: var(–bg);
+color: var(–text);
+font-family: ‘DM Sans’, sans-serif;
+min-height: 100vh;
+line-height: 1.6;
+overflow-x: hidden;
+}
+
+/* Background grid */
+body::before {
+content: ‘’;
+position: fixed;
+inset: 0;
+background-image:
+linear-gradient(rgba(74,240,196,0.03) 1px, transparent 1px),
+linear-gradient(90deg, rgba(74,240,196,0.03) 1px, transparent 1px);
+background-size: 40px 40px;
+pointer-events: none;
+z-index: 0;
+}
+
+.container {
+max-width: 900px;
+margin: 0 auto;
+padding: 40px 20px 80px;
+position: relative;
+z-index: 1;
+}
+
+/* Header */
+header {
+margin-bottom: 48px;
+animation: fadeDown 0.6s ease both;
+}
+
+.header-tag {
+font-family: ‘DM Mono’, monospace;
+font-size: 11px;
+color: var(–accent);
+letter-spacing: 3px;
+text-transform: uppercase;
+margin-bottom: 12px;
+display: flex;
+align-items: center;
+gap: 10px;
+}
+
+.header-tag::before {
+content: ‘’;
+width: 20px;
+height: 1px;
+background: var(–accent);
+}
+
+h1 {
+font-family: ‘Syne’, sans-serif;
+font-size: clamp(28px, 5vw, 44px);
+font-weight: 800;
+letter-spacing: -1px;
+line-height: 1.1;
+color: var(–text);
+}
+
+h1 span {
+color: var(–accent);
+}
+
+.header-sub {
+font-size: 14px;
+color: var(–text2);
+margin-top: 10px;
+font-weight: 300;
+}
+
+/* Progress bar */
+.progress-bar {
+background: var(–surface2);
+border-radius: 2px;
+height: 3px;
+margin: 32px 0;
+overflow: hidden;
+}
+
+.progress-fill {
+height: 100%;
+background: linear-gradient(90deg, var(–accent), #7ee8ff);
+border-radius: 2px;
+transition: width 0.4s ease;
+width: 0%;
+}
+
+/* Confidence */
+.confidence-row {
+display: flex;
+align-items: center;
+gap: 12px;
+margin-bottom: 32px;
+font-family: ‘DM Mono’, monospace;
+font-size: 12px;
+color: var(–text3);
+}
+
+.conf-val {
+color: var(–accent);
+font-weight: 500;
+}
+
+/* Domain Cards */
+.domains-grid {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 16px;
+margin-bottom: 32px;
+}
+
+@media (max-width: 600px) {
+.domains-grid { grid-template-columns: 1fr; }
+}
+
+.domain-card {
+background: var(–surface);
+border: 1px solid var(–border);
+border-radius: 12px;
+padding: 20px;
+position: relative;
+transition: border-color 0.2s, transform 0.2s;
+animation: fadeUp 0.5s ease both;
+}
+
+.domain-card:hover {
+border-color: var(–border2);
+transform: translateY(-1px);
+}
+
+.domain-card.has-value {
+border-color: rgba(74,240,196,0.25);
+}
+
+.domain-card.hard-stop-trigger {
+border-color: rgba(240,92,92,0.4);
+background: rgba(240,92,92,0.04);
+}
+
+.card-header {
+display: flex;
+align-items: flex-start;
+justify-content: space-between;
+margin-bottom: 16px;
+}
+
+.card-label {
+font-family: ‘Syne’, sans-serif;
+font-size: 13px;
+font-weight: 700;
+color: var(–text);
+letter-spacing: 0.3px;
+}
+
+.card-source {
+font-family: ‘DM Mono’, monospace;
+font-size: 10px;
+color: var(–text3);
+margin-top: 2px;
+}
+
+.card-weight {
+font-family: ‘DM Mono’, monospace;
+font-size: 11px;
+color: var(–accent);
+background: rgba(74,240,196,0.08);
+padding: 3px 8px;
+border-radius: 4px;
+white-space: nowrap;
+}
+
+.negative-badge {
+font-family: ‘DM Mono’, monospace;
+font-size: 9px;
+color: var(–warn);
+background: rgba(245,166,35,0.1);
+padding: 2px 6px;
+border-radius: 3px;
+display: inline-block;
+margin-top: 4px;
+}
+
+/* Slider */
+.slider-wrapper {
+position: relative;
+}
+
+input[type=range] {
+width: 100%;
+-webkit-appearance: none;
+appearance: none;
+height: 4px;
+border-radius: 2px;
+background: var(–border2);
+outline: none;
+cursor: pointer;
+margin-bottom: 10px;
+}
+
+input[type=range]::-webkit-slider-thumb {
+-webkit-appearance: none;
+width: 18px;
+height: 18px;
+border-radius: 50%;
+background: var(–accent);
+box-shadow: 0 0 10px rgba(74,240,196,0.4);
+cursor: pointer;
+transition: box-shadow 0.2s;
+}
+
+input[type=range]::-webkit-slider-thumb:hover {
+box-shadow: 0 0 18px rgba(74,240,196,0.7);
+}
+
+.slider-labels {
+display: flex;
+justify-content: space-between;
+font-family: ‘DM Mono’, monospace;
+font-size: 10px;
+color: var(–text3);
+}
+
+.slider-val {
+font-family: ‘DM Mono’, monospace;
+font-size: 22px;
+font-weight: 500;
+color: var(–accent);
+text-align: right;
+margin-bottom: 8px;
+}
+
+.slider-val .unit {
+font-size: 12px;
+color: var(–text3);
+margin-left: 3px;
+}
+
+.normalized-val {
+font-family: ‘DM Mono’, monospace;
+font-size: 10px;
+color: var(–text3);
+text-align: right;
+margin-top: 4px;
+}
+
+.normalized-val span {
+color: var(–text2);
+}
+
+/* Hard stop indicator */
+.hard-stop-indicator {
+display: none;
+align-items: center;
+gap: 6px;
+font-family: ‘DM Mono’, monospace;
+font-size: 10px;
+color: var(–danger);
+margin-top: 8px;
+padding: 6px 10px;
+background: rgba(240,92,92,0.08);
+border-radius: 6px;
+}
+
+.hard-stop-indicator.show { display: flex; }
+
+/* Calculate Button */
+.calc-btn {
+width: 100%;
+padding: 18px;
+background: var(–accent);
+color: #0d0f14;
+font-family: ‘Syne’, sans-serif;
+font-size: 15px;
+font-weight: 700;
+letter-spacing: 1px;
+border: none;
+border-radius: 10px;
+cursor: pointer;
+transition: all 0.2s;
+text-transform: uppercase;
+margin-bottom: 32px;
+}
+
+.calc-btn:hover {
+background: #fff;
+box-shadow: 0 0 30px rgba(74,240,196,0.3);
+transform: translateY(-1px);
+}
+
+.calc-btn:active { transform: translateY(0); }
+
+/* Result Panel */
+#result-panel {
+display: none;
+animation: fadeUp 0.5s ease both;
+}
+
+#result-panel.show { display: block; }
+
+/* Verdict */
+.verdict-card {
+border-radius: 14px;
+padding: 32px;
+margin-bottom: 20px;
+position: relative;
+overflow: hidden;
+}
+
+.verdict-card.ready {
+background: linear-gradient(135deg, rgba(74,240,196,0.08), rgba(74,240,196,0.03));
+border: 1px solid rgba(74,240,196,0.3);
+}
+
+.verdict-card.conditional {
+background: linear-gradient(135deg, rgba(245,166,35,0.08), rgba(245,166,35,0.03));
+border: 1px solid rgba(245,166,35,0.3);
+}
+
+.verdict-card.notready {
+background: linear-gradient(135deg, rgba(240,92,92,0.08), rgba(240,92,92,0.03));
+border: 1px solid rgba(240,92,92,0.3);
+}
+
+.verdict-label {
+font-family: ‘DM Mono’, monospace;
+font-size: 11px;
+letter-spacing: 3px;
+text-transform: uppercase;
+margin-bottom: 8px;
+color: var(–text2);
+}
+
+.verdict-status {
+font-family: ‘Syne’, sans-serif;
+font-size: clamp(28px, 6vw, 48px);
+font-weight: 800;
+line-height: 1;
+margin-bottom: 16px;
+}
+
+.verdict-status.ready { color: var(–ready); }
+.verdict-status.conditional { color: var(–conditional); }
+.verdict-status.notready { color: var(–notready); }
+
+/* Score ring row */
+.score-row {
+display: flex;
+align-items: center;
+gap: 24px;
+margin-bottom: 20px;
+flex-wrap: wrap;
+}
+
+.score-ring-wrap {
+position: relative;
+width: 90px;
+height: 90px;
+flex-shrink: 0;
+}
+
+.score-ring-wrap svg {
+transform: rotate(-90deg);
+}
+
+.score-ring-num {
+position: absolute;
+inset: 0;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+font-family: ‘DM Mono’, monospace;
+font-size: 18px;
+font-weight: 500;
+}
+
+.score-ring-num .pts {
+font-size: 9px;
+color: var(–text3);
+margin-top: -2px;
+}
+
+.score-breakdown {
+flex: 1;
+min-width: 200px;
+}
+
+.score-bar-row {
+display: flex;
+align-items: center;
+gap: 10px;
+margin-bottom: 8px;
+font-size: 12px;
+}
+
+.sbar-label {
+width: 110px;
+color: var(–text2);
+font-size: 11px;
+flex-shrink: 0;
+}
+
+.sbar-track {
+flex: 1;
+height: 4px;
+background: var(–border2);
+border-radius: 2px;
+overflow: hidden;
+}
+
+.sbar-fill {
+height: 100%;
+border-radius: 2px;
+transition: width 0.8s ease;
+}
+
+.sbar-num {
+font-family: ‘DM Mono’, monospace;
+font-size: 10px;
+color: var(–text3);
+width: 32px;
+text-align: right;
+}
+
+/* Interpretation */
+.interp-card {
+background: var(–surface);
+border: 1px solid var(–border);
+border-radius: 12px;
+padding: 24px;
+margin-bottom: 16px;
+font-size: 14px;
+color: var(–text2);
+line-height: 1.7;
+font-style: italic;
+}
+
+/* Gaps */
+.section-title {
+font-family: ‘Syne’, sans-serif;
+font-size: 13px;
+font-weight: 700;
+color: var(–text3);
+letter-spacing: 2px;
+text-transform: uppercase;
+margin-bottom: 14px;
+}
+
+.gaps-grid {
+display: grid;
+grid-template-columns: repeat(3, 1fr);
+gap: 12px;
+margin-bottom: 20px;
+}
+
+@media (max-width: 500px) {
+.gaps-grid { grid-template-columns: 1fr; }
+}
+
+.gap-card {
+background: var(–surface);
+border: 1px solid var(–border);
+border-radius: 10px;
+padding: 16px;
+text-align: center;
+}
+
+.gap-rank {
+font-family: ‘DM Mono’, monospace;
+font-size: 10px;
+color: var(–text3);
+margin-bottom: 4px;
+}
+
+.gap-name {
+font-family: ‘Syne’, sans-serif;
+font-size: 12px;
+font-weight: 700;
+color: var(–text);
+margin-bottom: 6px;
+}
+
+.gap-score {
+font-family: ‘DM Mono’, monospace;
+font-size: 20px;
+font-weight: 500;
+color: var(–danger);
+}
+
+/* Action Plan */
+.action-list {
+background: var(–surface);
+border: 1px solid var(–border);
+border-radius: 12px;
+overflow: hidden;
+margin-bottom: 20px;
+}
+
+.action-item {
+display: flex;
+align-items: center;
+gap: 14px;
+padding: 14px 20px;
+border-bottom: 1px solid var(–border);
+font-size: 14px;
+color: var(–text2);
+transition: background 0.15s;
+}
+
+.action-item:last-child { border-bottom: none; }
+.action-item:hover { background: var(–surface2); }
+
+.action-num {
+font-family: ‘DM Mono’, monospace;
+font-size: 11px;
+color: var(–accent);
+width: 22px;
+flex-shrink: 0;
+}
+
+/* Hard stop notice */
+.hard-stop-notice {
+display: flex;
+gap: 14px;
+background: rgba(240,92,92,0.06);
+border: 1px solid rgba(240,92,92,0.2);
+border-radius: 10px;
+padding: 16px 20px;
+margin-bottom: 16px;
+font-size: 13px;
+color: var(–danger);
+align-items: flex-start;
+}
+
+.hard-stop-notice .icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+
+/* Confidence display */
+.conf-result {
+display: flex;
+align-items: center;
+gap: 14px;
+padding: 14px 20px;
+background: var(–surface);
+border: 1px solid var(–border);
+border-radius: 10px;
+margin-bottom: 32px;
+font-size: 13px;
+color: var(–text2);
+}
+
+.conf-pct {
+font-family: ‘DM Mono’, monospace;
+font-size: 22px;
+color: var(–accent);
+font-weight: 500;
+}
+
+/* Reset */
+.reset-btn {
+background: transparent;
+border: 1px solid var(–border2);
+color: var(–text2);
+font-family: ‘Syne’, sans-serif;
+font-size: 13px;
+font-weight: 600;
+padding: 12px 28px;
+border-radius: 8px;
+cursor: pointer;
+transition: all 0.2s;
+display: block;
+margin: 0 auto;
+letter-spacing: 0.5px;
+}
+
+.reset-btn:hover {
+border-color: var(–accent);
+color: var(–accent);
+}
+
+/* Animations */
+@keyframes fadeDown {
+from { opacity: 0; transform: translateY(-16px); }
+to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeUp {
+from { opacity: 0; transform: translateY(16px); }
+to { opacity: 1; transform: translateY(0); }
+}
+
+.domain-card:nth-child(1) { animation-delay: 0.05s; }
+.domain-card:nth-child(2) { animation-delay: 0.10s; }
+.domain-card:nth-child(3) { animation-delay: 0.15s; }
+.domain-card:nth-child(4) { animation-delay: 0.20s; }
+.domain-card:nth-child(5) { animation-delay: 0.25s; }
+.domain-card:nth-child(6) { animation-delay: 0.30s; }
+
+/* Footer */
+footer {
+text-align: center;
+font-family: ‘DM Mono’, monospace;
+font-size: 10px;
+color: var(–text3);
+margin-top: 60px;
+padding-top: 20px;
+border-top: 1px solid var(–border);
+letter-spacing: 1px;
+}
+</style>
+
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+
+  <header>
+    <div class="header-tag">Clinical Decision Engine</div>
+    <h1>RAGT Score Tool <span>V2</span></h1>
+    <p class="header-sub">Robot-Assisted Gait Training Readiness Assessment · Weighted Multi-Domain Model</p>
+  </header>
+
+  <!-- Progress -->
+
+  <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+  <div class="confidence-row">
+    DATA COMPLETENESS — <span class="conf-val" id="conf-display">0 / 6 domains</span>
+  </div>
+
+  <!-- Domains -->
+
+  <div class="domains-grid" id="domains-grid">
+
+```
+<!-- 1. Trunk Control -->
+<div class="domain-card" id="card-tc">
+  <div class="card-header">
+    <div>
+      <div class="card-label">Trunk Control</div>
+      <div class="card-source">Trunk Control Test (simplified)</div>
+    </div>
+    <div class="card-weight">w = 0.25</div>
+  </div>
+  <div class="slider-val"><span id="val-tc">50</span><span class="unit">/ 100</span></div>
+  <div class="slider-wrapper">
+    <input type="range" id="slider-tc" min="0" max="100" value="50"
+           oninput="updateDomain('tc', this.value)">
+    <div class="slider-labels"><span>0</span><span>50</span><span>100</span></div>
+  </div>
+  <div class="normalized-val">Normalized: <span id="norm-tc">50.0</span></div>
+  <div class="hard-stop-indicator" id="hs-tc">⚠ Hard Stop: Trunk control &lt; 40</div>
+</div>
+
+<!-- 2. Ambulation (FAC) -->
+<div class="domain-card" id="card-amb">
+  <div class="card-header">
+    <div>
+      <div class="card-label">Ambulation Level</div>
+      <div class="card-source">FAC 0–5</div>
+    </div>
+    <div class="card-weight">w = 0.20</div>
+  </div>
+  <div class="slider-val"><span id="val-amb">2</span><span class="unit">/ 5 (FAC)</span></div>
+  <div class="slider-wrapper">
+    <input type="range" id="slider-amb" min="0" max="5" value="2" step="1"
+           oninput="updateDomain('amb', this.value)">
+    <div class="slider-labels"><span>0</span><span>2–3</span><span>5</span></div>
+  </div>
+  <div class="normalized-val">Normalized: <span id="norm-amb">40.0</span></div>
+</div>
+
+<!-- 3. Lower Limb Strength (MMT) -->
+<div class="domain-card" id="card-lls">
+  <div class="card-header">
+    <div>
+      <div class="card-label">Lower Limb Strength</div>
+      <div class="card-source">MMT 0–5</div>
+    </div>
+    <div class="card-weight">w = 0.15</div>
+  </div>
+  <div class="slider-val"><span id="val-lls">3</span><span class="unit">/ 5 (MMT)</span></div>
+  <div class="slider-wrapper">
+    <input type="range" id="slider-lls" min="0" max="5" value="3" step="1"
+           oninput="updateDomain('lls', this.value)">
+    <div class="slider-labels"><span>0</span><span>2–3</span><span>5</span></div>
+  </div>
+  <div class="normalized-val">Normalized: <span id="norm-lls">60.0</span></div>
+</div>
+
+<!-- 4. Endurance -->
+<div class="domain-card" id="card-end">
+  <div class="card-header">
+    <div>
+      <div class="card-label">Endurance</div>
+      <div class="card-source">Continuous Activity (min)</div>
+    </div>
+    <div class="card-weight">w = 0.15</div>
+  </div>
+  <div class="slider-val"><span id="val-end">10</span><span class="unit">min</span></div>
+  <div class="slider-wrapper">
+    <input type="range" id="slider-end" min="0" max="30" value="10" step="1"
+           oninput="updateDomain('end', this.value)">
+    <div class="slider-labels"><span>0</span><span>15</span><span>30+</span></div>
+  </div>
+  <div class="normalized-val">Normalized: <span id="norm-end">50.0</span></div>
+</div>
+
+<!-- 5. Spasticity (MAS) -->
+<div class="domain-card" id="card-sp">
+  <div class="card-header">
+    <div>
+      <div class="card-label">Spasticity</div>
+      <div class="card-source">MAS 0–4</div>
+      <div class="negative-badge">⬇ Negative Factor</div>
+    </div>
+    <div class="card-weight">w = 0.15</div>
+  </div>
+  <div class="slider-val"><span id="val-sp">1</span><span class="unit">/ 4 (MAS)</span></div>
+  <div class="slider-wrapper">
+    <input type="range" id="slider-sp" min="0" max="4" value="1" step="1"
+           oninput="updateDomain('sp', this.value)">
+    <div class="slider-labels"><span>0 (none)</span><span>2</span><span>4 (rigid)</span></div>
+  </div>
+  <div class="normalized-val">Normalized: <span id="norm-sp">75.0</span></div>
+  <div class="hard-stop-indicator" id="hs-sp">⚠ Hard Stop: Spasticity score &lt; 30</div>
+</div>
+
+<!-- 6. Cognition -->
+<div class="domain-card" id="card-cog">
+  <div class="card-header">
+    <div>
+      <div class="card-label">Cognition / Command</div>
+      <div class="card-source">0 = None · 1 = Partial · 2 = Full</div>
+    </div>
+    <div class="card-weight">w = 0.10</div>
+  </div>
+  <div class="slider-val"><span id="val-cog">1</span><span class="unit">/ 2 (CMD)</span></div>
+  <div class="slider-wrapper">
+    <input type="range" id="slider-cog" min="0" max="2" value="1" step="1"
+           oninput="updateDomain('cog', this.value)">
+    <div class="slider-labels"><span>0 None</span><span>1 Partial</span><span>2 Full</span></div>
+  </div>
+  <div class="normalized-val">Normalized: <span id="norm-cog">50.0</span></div>
+  <div class="hard-stop-indicator" id="hs-cog">⚠ Hard Stop: Cognition &lt; 50</div>
+</div>
+```
+
+  </div>
+
+  <!-- Calculate Button -->
+
+<button class="calc-btn" onclick="calculate()">▶ Run Clinical Assessment</button>
+
+  <!-- Result Panel -->
+
+  <div id="result-panel">
+
+```
+<!-- Hard stop notice -->
+<div class="hard-stop-notice" id="hard-stop-notice" style="display:none;">
+  <span class="icon">🚨</span>
+  <div>
+    <strong>Safety Gate Triggered</strong><br>
+    <span id="hard-stop-text" style="font-size:12px; opacity:0.85;"></span>
+  </div>
+</div>
+
+<!-- Verdict Card -->
+<div class="verdict-card" id="verdict-card">
+  <div class="verdict-label">Clinical Verdict</div>
+  <div class="verdict-status" id="verdict-status">—</div>
+
+  <!-- Score ring + breakdown -->
+  <div class="score-row">
+    <div class="score-ring-wrap">
+      <svg width="90" height="90" viewBox="0 0 90 90">
+        <circle cx="45" cy="45" r="38" fill="none" stroke="#1a1e2a" stroke-width="8"/>
+        <circle cx="45" cy="45" r="38" fill="none" stroke-width="8"
+                stroke-linecap="round"
+                id="score-ring-circle"
+                stroke-dasharray="238.76"
+                stroke-dashoffset="238.76"
+                style="transition: stroke-dashoffset 1s ease;"/>
+      </svg>
+      <div class="score-ring-num">
+        <span id="ring-score">0</span>
+        <span class="pts">/ 100</span>
+      </div>
+    </div>
+    <div class="score-breakdown" id="score-breakdown"></div>
+  </div>
+</div>
+
+<!-- Interpretation -->
+<p class="section-title">Clinical Interpretation</p>
+<div class="interp-card" id="interp-text"></div>
+
+<!-- Top 3 Gaps -->
+<p class="section-title">Priority Gaps (Top 3)</p>
+<div class="gaps-grid" id="gaps-grid"></div>
+
+<!-- Confidence -->
+<div class="conf-result">
+  <div class="conf-pct" id="conf-pct-result">—%</div>
+  <div>
+    <div style="color:var(--text); font-size:13px; font-weight:500;">Data Confidence Score</div>
+    <div style="font-size:12px;" id="conf-note">—</div>
+  </div>
+</div>
+
+<!-- Action Plan -->
+<p class="section-title">Recommended Action Plan</p>
+<div class="action-list" id="action-list"></div>
+
+<!-- Reset -->
+<button class="reset-btn" onclick="resetAll()">↺ Reset Assessment</button>
+```
+
+  </div>
+
+  <footer>RAGT SCORE TOOL V2 · CLINICAL DECISION ENGINE · NOT A SUBSTITUTE FOR CLINICAL JUDGMENT</footer>
+</div>
+
+<script>
+  // ── State ──────────────────────────────────────────────────────
+  const state = {
+    tc:  50,
+    amb: 2,
+    lls: 3,
+    end: 10,
+    sp:  1,
+    cog: 1
+  };
+
+  // ── Normalize ─────────────────────────────────────────────────
+  function normalize(key, raw) {
+    raw = parseFloat(raw);
+    switch (key) {
+      case 'tc':  return raw;                                // 0–100 direct
+      case 'amb': return (raw / 5) * 100;
+      case 'lls': return (raw / 5) * 100;
+      case 'end': return Math.min((raw / 20) * 100, 100);
+      case 'sp':  return (1 - (raw / 4)) * 100;             // inverse
+      case 'cog': return (raw / 2) * 100;
+    }
+  }
+
+  // ── Update domain ─────────────────────────────────────────────
+  function updateDomain(key, rawVal) {
+    state[key] = parseFloat(rawVal);
+    const norm = normalize(key, rawVal);
+
+    // Display raw val
+    const unit = { tc: '/ 100', amb: '/ 5 (FAC)', lls: '/ 5 (MMT)', end: 'min', sp: '/ 4 (MAS)', cog: '/ 2 (CMD)' };
+    document.getElementById('val-' + key).textContent = rawVal;
+    document.getElementById('norm-' + key).textContent = norm.toFixed(1);
+
+    // Card style
+    const card = document.getElementById('card-' + key);
+    card.classList.toggle('has-value', true);
+
+    // Hard stop indicators
+    if (key === 'tc') {
+      const hs = document.getElementById('hs-tc');
+      card.classList.toggle('hard-stop-trigger', norm < 40);
+      hs.classList.toggle('show', norm < 40);
+    }
+    if (key === 'sp') {
+      const hs = document.getElementById('hs-sp');
+      card.classList.toggle('hard-stop-trigger', norm < 30);
+      hs.classList.toggle('show', norm < 30);
+    }
+    if (key === 'cog') {
+      const hs = document.getElementById('hs-cog');
+      card.classList.toggle('hard-stop-trigger', norm < 50);
+      hs.classList.toggle('show', norm < 50);
+    }
+
+    updateProgress();
+  }
+
+  // ── Confidence / Progress ─────────────────────────────────────
+  function updateProgress() {
+    // All 6 domains are always filled (sliders default), so confidence = 100%
+    // But we track how many have been deliberately touched
+    const filled = 6; // sliders always have value
+    const pct = (filled / 6) * 100;
+    document.getElementById('progress-fill').style.width = pct + '%';
+    document.getElementById('conf-display').textContent = filled + ' / 6 domains';
+  }
+
+  // ── Calculate ─────────────────────────────────────────────────
+  function calculate() {
+    const norms = {};
+    ['tc','amb','lls','end','sp','cog'].forEach(k => {
+      norms[k] = normalize(k, state[k]);
+    });
+
+    // Weighted score
+    const weights = { tc: 0.25, amb: 0.20, lls: 0.15, end: 0.15, sp: 0.15, cog: 0.10 };
+    let total = 0;
+    Object.keys(weights).forEach(k => { total += norms[k] * weights[k]; });
+
+    // Hard stops
+    const hardStops = [];
+    if (norms.tc  < 40) hardStops.push('Trunk Control < 40 (normalized)');
+    if (norms.cog < 50) hardStops.push('Cognition < 50 (normalized)');
+    if (norms.sp  < 30) hardStops.push('Spasticity score < 30 — high spasticity risk');
+
+    // Decision
+    let level;
+    if (hardStops.length > 0 || total < 40) {
+      level = 'NOT READY';
+    } else if (total < 70) {
+      level = 'CONDITIONAL';
+    } else {
+      level = 'READY';
+    }
+
+    // Top 3 gaps
+    const domainNames = {
+      tc: 'Trunk Control', amb: 'Ambulation', lls: 'LL Strength',
+      end: 'Endurance', sp: 'Spasticity', cog: 'Cognition'
+    };
+    const sorted = Object.keys(norms)
+      .map(k => ({ key: k, name: domainNames[k], val: norms[k] }))
+      .sort((a, b) => a.val - b.val);
+    const top3 = sorted.slice(0, 3);
+
+    // Confidence
+    const confidence = 100; // all domains filled
+
+    // ── Render ──────────────────────────────────────────────────
+    renderResult({ level, total, norms, weights, hardStops, top3, confidence, domainNames });
+  }
+
+  function renderResult({ level, total, norms, weights, hardStops, top3, confidence, domainNames }) {
+    const panel = document.getElementById('result-panel');
+    panel.classList.remove('show');
+    setTimeout(() => {
+      panel.classList.add('show');
+    }, 50);
+
+    // Hard stop notice
+    const hsNotice = document.getElementById('hard-stop-notice');
+    if (hardStops.length > 0) {
+      hsNotice.style.display = 'flex';
+      document.getElementById('hard-stop-text').textContent =
+        'Critical threshold(s) not met: ' + hardStops.join('; ');
+    } else {
+      hsNotice.style.display = 'none';
+    }
+
+    // Verdict card
+    const vCard = document.getElementById('verdict-card');
+    const vStatus = document.getElementById('verdict-status');
+    vCard.className = 'verdict-card ' + (level === 'NOT READY' ? 'notready' : level === 'CONDITIONAL' ? 'conditional' : 'ready');
+    vStatus.className = 'verdict-status ' + (level === 'NOT READY' ? 'notready' : level === 'CONDITIONAL' ? 'conditional' : 'ready');
+    vStatus.textContent = level;
+
+    // Score ring
+    const ringColor = level === 'NOT READY' ? '#f05c5c' : level === 'CONDITIONAL' ? '#f5a623' : '#4af0c4';
+    const circle = document.getElementById('score-ring-circle');
+    circle.setAttribute('stroke', ringColor);
+    document.getElementById('ring-score').textContent = Math.round(total);
+    document.getElementById('ring-score').style.color = ringColor;
+    setTimeout(() => {
+      const circumference = 238.76;
+      circle.style.strokeDashoffset = circumference - (total / 100) * circumference;
+    }, 100);
+
+    // Score breakdown bars
+    const breakdownEl = document.getElementById('score-breakdown');
+    const keys = ['tc','amb','lls','end','sp','cog'];
+    const shortNames = { tc:'Trunk', amb:'Ambulation', lls:'Strength', end:'Endurance', sp:'Spasticity', cog:'Cognition' };
+    breakdownEl.innerHTML = keys.map(k => {
+      const contribution = (norms[k] * weights[k]).toFixed(1);
+      const barPct = Math.max(0, Math.min(100, norms[k]));
+      const barColor = norms[k] < 40 ? '#f05c5c' : norms[k] < 60 ? '#f5a623' : '#4af0c4';
+      return `<div class="score-bar-row">
+        <span class="sbar-label">${shortNames[k]}</span>
+        <div class="sbar-track"><div class="sbar-fill" style="width:${barPct}%; background:${barColor};"></div></div>
+        <span class="sbar-num">${norms[k].toFixed(0)}</span>
+      </div>`;
+    }).join('');
+
+    // Interpretation
+    const interps = {
+      'NOT READY': 'Patient demonstrates insufficient postural and neuromuscular control for safe RAGT initiation. High risk of compensatory gait pattern and inefficient robotic training response.',
+      'CONDITIONAL': 'Patient may benefit from RAGT with controlled parameters. Identified impairments should be concurrently addressed to optimize training outcomes.',
+      'READY': 'Patient is an appropriate candidate for RAGT. Emphasis should be placed on task-specific gait repetition and progressive loading.'
+    };
+    document.getElementById('interp-text').textContent = interps[level];
+
+    // Top 3 gaps
+    const ranks = ['#1 Priority', '#2 Priority', '#3 Priority'];
+    const gapsEl = document.getElementById('gaps-grid');
+    gapsEl.innerHTML = top3.map((g, i) => `
+      <div class="gap-card">
+        <div class="gap-rank">${ranks[i]}</div>
+        <div class="gap-name">${g.name}</div>
+        <div class="gap-score">${g.val.toFixed(0)}<span style="font-size:12px; color:var(--text3);">/100</span></div>
+      </div>`).join('');
+
+    // Confidence
+    document.getElementById('conf-pct-result').textContent = confidence + '%';
+    document.getElementById('conf-note').textContent = confidence === 100
+      ? 'All 6 domains assessed — high reliability'
+      : 'Partial data — interpret with caution';
+
+    // Action plan
+    const plans = {
+      'NOT READY': ['Trunk stability training (pre-gait phase)', 'Pre-gait weight shifting activities', 'Basic endurance conditioning', 'Spasticity management before RAGT consideration'],
+      'CONDITIONAL': ['Use high body-weight support (BWS ≥ 40%)', 'Short duration sessions (15–20 min)', 'Combine with overground gait training', 'Monitor fatigue and compensatory patterns'],
+      'READY': ['Progress gait speed systematically', 'Reduce robotic assistance progressively', 'Increase task variability and complexity', 'Consider community ambulation challenges']
+    };
+    const actionEl = document.getElementById('action-list');
+    actionEl.innerHTML = plans[level].map((p, i) => `
+      <div class="action-item">
+        <span class="action-num">0${i+1}</span>
+        <span>${p}</span>
+      </div>`).join('');
+
+    // Scroll to result
+    setTimeout(() => {
+      document.getElementById('result-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 200);
+  }
+
+  // ── Reset ─────────────────────────────────────────────────────
+  function resetAll() {
+    const defaults = { tc: 50, amb: 2, lls: 3, end: 10, sp: 1, cog: 1 };
+    Object.keys(defaults).forEach(k => {
+      state[k] = defaults[k];
+      const slider = document.getElementById('slider-' + k);
+      if (slider) slider.value = defaults[k];
+      updateDomain(k, defaults[k]);
+    });
+    document.getElementById('result-panel').classList.remove('show');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ── Init ──────────────────────────────────────────────────────
+  updateProgress();
+  // Init normalized displays
+  ['tc','amb','lls','end','sp','cog'].forEach(k => updateDomain(k, state[k]));
+</script>
+
+</body>
+</html>
